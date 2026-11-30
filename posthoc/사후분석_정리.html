@@ -1,0 +1,213 @@
+<title>균주별 생육지표 사후분석</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* layout: 단일 컬럼 리포트, 방법 → 결과(그림) → 결론 */
+:root{
+  --bg:#f6f8f6; --surface:#ffffff; --fg:#1c241f; --muted:#5f6b64; --line:#d9e0db;
+  --accent:#2f7d5b; --ctrl:#9aa39e;
+  --s1:#7d5fb0; --s2:#2b74b8; --s3:#c47d1a; --s4:#2f8f62;
+  --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121815; --surface:#1a221e; --fg:#e4ebe6; --muted:#98a59e; --line:#2c3732;
+  --accent:#5cc092; --ctrl:#6f7a74;
+  --s1:#a88ce0; --s2:#6aa8e6; --s3:#e6a54d; --s4:#5cc092; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121815; --surface:#1a221e; --fg:#e4ebe6; --muted:#98a59e; --line:#2c3732;
+  --accent:#5cc092; --ctrl:#6f7a74;
+  --s1:#a88ce0; --s2:#6aa8e6; --s3:#e6a54d; --s4:#5cc092; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.6}
+.wrap{max-width:960px;margin:0 auto;padding-block:32px 56px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:36px}
+h1{font-size:1.7rem;margin:0;text-wrap:balance;line-height:1.3}
+h2{font-size:1.1rem;margin:0 0 12px;text-wrap:balance}
+.eyebrow{font-size:.75rem;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin:0 0 6px}
+.sub{color:var(--muted);margin:6px 0 0}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;counter-reset:s}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-width:0}
+.step b{display:block;font-size:.92rem}
+.step span{color:var(--muted);font-size:.83rem}
+.step::before{counter-increment:s;content:counter(s);font-family:var(--mono);color:var(--accent);font-size:.8rem}
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px 6px;min-width:0}
+.panel h3{margin:0;font-size:.95rem}
+.panel h3 small{color:var(--muted);font-weight:400;font-family:var(--mono);font-size:.78rem;margin-left:6px}
+svg{display:block;width:100%;height:auto}
+svg text{fill:var(--muted);font-family:var(--mono);font-size:10px}
+svg .lab{fill:var(--fg);font-family:var(--sans);font-size:11px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.83rem;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.9rem;background:var(--surface)}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{font-weight:500;color:var(--muted);font-size:.8rem}
+td .l{font-family:var(--mono);color:var(--muted);margin-left:6px}
+td.top{font-weight:700}
+td.top .l{color:var(--accent)}
+.dz td{text-align:center;font-family:var(--mono)}
+.two{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}
+.two>*{min-width:0}
+.key{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.key li{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;gap:12px;align-items:baseline}
+.key li b{white-space:nowrap}
+.note{color:var(--muted);font-size:.83rem;margin:8px 0 0}
+.rank{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.rank ol{margin:0;padding:12px 14px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.rank ol b{font-size:.9rem;margin-bottom:2px}
+.rank li{display:flex;justify-content:space-between;gap:8px;font-size:.85rem;font-variant-numeric:tabular-nums}
+.rank li i{font-style:normal;font-family:var(--mono);color:var(--muted);display:inline-block;min-width:2.2em;text-align:right}
+.rank li.a i{color:var(--accent);font-weight:500}
+#dendro path{fill:none;stroke:var(--fg);stroke-width:1.5}
+@media (max-width:720px){.rank{grid-template-columns:1fr 1fr}}
+@media (max-width:720px){.steps{grid-template-columns:1fr 1fr}.panels,.two{grid-template-columns:1fr}}
+</style>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">기계학습활용 · 2조 · 메타플라 15작물 × 5처리 × 2반복</p>
+    <h1>어떤 균주가 어떤 생육지표를 끌어올리나</h1>
+    <p class="sub">분산분석으로 차이가 있음을 확인한 뒤, 그 차이가 어느 균주·어느 지표에서 얼마나 큰지 사후분석</p>
+  </header>
+
+  <section>
+    <h2>진행 방법</h2>
+    <div class="steps">
+      <div class="step"><b>변화량 Δ = 후 − 전</b><span>초장·생체중·뿌리길이·SPAD, 원 단위</span></div>
+      <div class="step"><b>난괴법 이원분산분석</b><span>처리(5) + 블록(작물×반복 30)</span></div>
+      <div class="step"><b>무처리 대비 쌍체 비교</b><span>블록 내 차이, 95% CI, Holm 보정</span></div>
+      <div class="step"><b>Tukey HSD + 효과크기</b><span>전체 쌍 비교 → 문자표기, dz</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>① 분산분석: 네 지표 모두 처리 효과 유의</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>지표</th><th>F</th><th>오차 자유도</th><th>p</th></tr></thead>
+      <tbody id="anova"></tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>② 무처리 대비 증가량 (95% 신뢰구간)</h2>
+    <div class="panels" id="panels"></div>
+    <div class="legend" id="legend"></div>
+    <p class="note">Holm 보정 후 16개 비교 모두 p &lt; 0.01. 지표마다 단위가 달라 축은 따로 그림.</p>
+  </section>
+
+  <section class="two">
+    <div>
+      <h2>③ 처리별 Δ 평균과 Tukey 문자</h2>
+      <div class="tbl"><table>
+        <thead id="lh"></thead><tbody id="lb"></tbody>
+      </table></div>
+      <p class="note">같은 문자 = 차이 없음 (α = 0.05). 굵게 = 최상위 그룹.</p>
+    </div>
+    <div>
+      <h2>④ 효과크기 dz</h2>
+      <div class="tbl"><table class="dz">
+        <thead id="dh"></thead><tbody id="db"></tbody>
+      </table></div>
+      <p class="note">dz = 블록 내 차이 평균 / 표준편차. 0.8 이상이면 큰 효과.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>⑤ 지표별 순위와 그룹 (Tukey)</h2>
+    <div class="rank" id="rank"></div>
+    <p class="note">Δ 평균이 큰 순서. 같은 문자끼리는 통계적으로 같은 그룹.</p>
+  </section>
+
+  <section class="two">
+    <div>
+      <h2>⑥ 균주 효과 프로파일 군집</h2>
+      <svg id="dendro" viewBox="0 0 340 130" role="img" aria-label="균주 효과크기 프로파일 계층적 군집 덴드로그램"></svg>
+      <p class="note">4개 지표의 dz를 하나의 프로파일로 보고 계층적 군집 (유클리드 거리, 평균 연결).</p>
+    </div>
+    <ul class="key">
+      <li><b>균형형</b><span>Demequina · Kushneria. 네 지표 고르게 증가.</span></li>
+      <li><b>뿌리형</b><span>JBR1. 뿌리길이에 집중.</span></li>
+      <li><b>엽록소형</b><span>Cohnella HS21. SPAD에 집중, 가장 이질적.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>결론</h2>
+    <ul class="key">
+      <li><b>초장 · 생체중</b><span>4균주 모두 무처리보다 높음 (+1.5~2.5). 균주끼리는 차이 없음.</span></li>
+      <li><b>뿌리길이</b><span><b style="color:var(--s2)">JBR1</b> 단독 최상위. 무처리 대비 +3.78 cm, dz 2.12.</span></li>
+      <li><b>SPAD</b><span><b style="color:var(--s3)">Cohnella HS21</b> 단독 최상위. 무처리 대비 +2.85, dz 1.76.</span></li>
+      <li><b>추천 방향</b><span>목적 지표에 맞춰 선택: 뿌리 → JBR1, 엽록소 → Cohnella, 전반적 생육 → Kushneria · Demequina.</span></li>
+    </ul>
+    <p class="note">한계: 작물이 재배시설·토성과 묶여 있어 환경 효과는 블록으로만 통제됨. 반복 2회.</p>
+  </section>
+</div>
+
+<script>
+const S=["Demequina","JBR1","Cohnella HS21","Kushneria"], C=["--s1","--s2","--s3","--s4"];
+const V=[
+ {k:"Δ초장",u:"cm",F:10.98,df:116,ctrl:10.451,
+  m:[12.101,12.415,11.970,12.396],d:[1.650,1.964,1.519,1.944],lo:[1.043,1.308,0.839,1.360],hi:[2.257,2.619,2.198,2.529],
+  dz:[1.015,1.119,0.834,1.243],L:["b","a","a","a","a"]},
+ {k:"Δ생체중",u:"g",F:10.63,df:116,ctrl:12.860,
+  m:[14.845,15.316,14.745,15.220],d:[1.985,2.456,1.885,2.360],lo:[1.227,1.640,1.029,1.638],hi:[2.742,3.272,2.740,3.081],
+  dz:[0.978,1.124,0.822,1.221],L:["b","a","a","a","a"]},
+ {k:"Δ뿌리길이",u:"cm",F:93.14,df:116,ctrl:4.139,
+  m:[4.733,7.922,4.823,4.940],d:[0.594,3.783,0.685,0.801],lo:[0.377,3.116,0.377,0.599],hi:[0.811,4.450,0.992,1.003],
+  dz:[1.022,2.117,0.831,1.479],L:["c","bc","a","b","b"]},
+ {k:"ΔSPAD",u:"SPAD",F:14.35,df:116,ctrl:-0.359,
+  m:[0.614,1.121,2.493,1.140],d:[0.973,1.480,2.852,1.498],lo:[0.346,0.648,2.247,0.699],hi:[1.600,2.312,3.457,2.298],
+  dz:[0.580,0.664,1.761,0.700],L:["c","bc","b","a","b"]},
+];
+const $=id=>document.getElementById(id), f=(x,n=2)=>x.toFixed(n);
+
+$("anova").innerHTML=V.map(v=>`<tr><td>${v.k}</td><td>${f(v.F)}</td><td>${v.df}</td><td>&lt; 0.001</td></tr>`).join("");
+
+// ② 점+CI 그림
+$("panels").innerHTML=V.map(v=>{
+  const W=320,H=128,x0=96,x1=W-14,top=8,rh=24;
+  const max=Math.ceil(Math.max(...v.hi)), sx=x=>x0+(x/max)*(x1-x0);
+  let g="";
+  for(let t=0;t<=max;t+=max>3?1:0.5){g+=`<line x1="${sx(t)}" x2="${sx(t)}" y1="${top}" y2="${top+rh*4}" stroke="var(--line)"/><text x="${sx(t)}" y="${top+rh*4+13}" text-anchor="middle">${t}</text>`}
+  S.forEach((s,i)=>{const y=top+rh*i+rh/2, c=`var(${C[i]})`;
+    g+=`<text class="lab" x="0" y="${y+4}">${s}</text>
+        <line x1="${sx(v.lo[i])}" x2="${sx(v.hi[i])}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="${sx(v.d[i])}" cy="${y}" r="5" fill="${c}"/>
+        <text x="${Math.min(sx(v.hi[i])+6,x1-24)}" y="${y-7}" fill="${c}">+${f(v.d[i])}</text>`});
+  return `<div class="panel"><h3>${v.k}<small>${v.u}</small></h3>
+    <svg viewBox="0 0 ${W} ${H+12}" role="img" aria-label="${v.k} 무처리 대비 증가량">${g}</svg></div>`}).join("");
+$("legend").innerHTML=S.map((s,i)=>`<span><i style="background:var(${C[i]})"></i>${s}</span>`).join("")+`<span>선 = 95% CI, 0 = 무처리</span>`;
+
+// ③ 문자표기 (L[0]=무처리, 나머지 균주 순서; 뿌리/SPAD는 순서 보정)
+const T=["무처리",...S];
+const letters={ "Δ초장":["b","a","a","a","a"],"Δ생체중":["b","a","a","a","a"],
+  "Δ뿌리길이":["c","bc","a","b","b"],"ΔSPAD":["c","bc","b","a","b"]};
+$("lh").innerHTML=`<tr><th>처리</th>${V.map(v=>`<th>${v.k}</th>`).join("")}</tr>`;
+$("lb").innerHTML=T.map((t,r)=>`<tr><td>${t}</td>${V.map(v=>{
+  const m=r?v.m[r-1]:v.ctrl, l=letters[v.k][r], top=l==="a"&&letters[v.k].filter(x=>x==="a").length===1;
+  return `<td class="${top?"top":""}">${f(m)}<span class="l">${l}</span></td>`}).join("")}</tr>`).join("");
+
+// ⑤ 순위
+const CC=["--ctrl",...C];
+$("rank").innerHTML=V.map(v=>{
+  const rows=T.map((t,r)=>({t,m:r?v.m[r-1]:v.ctrl,l:letters[v.k][r],c:CC[r]})).sort((a,b)=>b.m-a.m);
+  return `<ol><b>${v.k}</b>${rows.map(x=>`<li class="${x.l.includes("a")?"a":""}"><span style="color:var(${x.c})">${x.t}</span><span>${f(x.m)} <i>${x.l}</i></span></li>`).join("")}</ol>`}).join("");
+
+// ⑥ 덴드로그램 (scipy average linkage: D+K 0.578, +JBR1 0.885, +Cohnella 1.443)
+{const x0=104,x1=330,hx=h=>x0+h/1.6*(x1-x0),Y=[22,46,70,94],N=["Demequina","Kushneria","JBR1","Cohnella HS21"],NC=["--s1","--s4","--s2","--s3"];
+ const seg=(ya,xa,yb,xb,h)=>`<path d="M${xa},${ya}H${hx(h)}V${yb}H${xb}"/>`;
+ let g="";
+ [0,.5,1,1.5].forEach(t=>g+=`<line x1="${hx(t)}" x2="${hx(t)}" y1="8" y2="106" stroke="var(--line)"/><text x="${hx(t)}" y="120" text-anchor="middle">${t}</text>`);
+ g+=N.map((n,i)=>`<text class="lab" x="0" y="${Y[i]+4}" style="fill:var(${NC[i]})">${n}</text>`).join("");
+ g+=seg(Y[0],x0,Y[1],x0,.578)+seg(34,hx(.578),Y[2],x0,.885)+seg(52,hx(.885),Y[3],x0,1.443);
+ $("dendro").innerHTML=g;}
+
+// ④ dz 히트맵
+$("dh").innerHTML=`<tr><th>균주</th>${V.map(v=>`<th>${v.k.slice(1)}</th>`).join("")}</tr>`;
+$("db").innerHTML=S.map((s,i)=>`<tr><td style="text-align:left;font-family:var(--sans)">${s}</td>${V.map(v=>{
+  const p=Math.round(Math.min(v.dz[i]/2.2,1)*85);
+  return `<td style="background:color-mix(in srgb,var(--accent) ${p}%,var(--surface));color:${p>50?"var(--surface)":"var(--fg)"}">${f(v.dz[i])}</td>`}).join("")}</tr>`).join("");
+</script>
